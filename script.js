@@ -158,17 +158,6 @@ async function addMemory(title, content, category) {
 // MEMORY SEARCH
 // ============================================
 
-async function searchMemories(query = "") {
-  const memories = await getAllRecords("memories");
-  const term = query.toLowerCase().trim();
-
-  return memories.filter(memory => (
-    memory.title.toLowerCase().includes(term) ||
-    memory.content.toLowerCase().includes(term) ||
-    memory.category.toLowerCase().includes(term)
-  ));
-}
-
 // ============================================
 // MEMORY EDITING
 // ============================================
