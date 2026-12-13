@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <title>Personal AI</title>
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon">◈</span>
+      PERSONAL AI
+    </div>
+
+    <span class="status" id="systemStatus">
+      SYSTEM ONLINE
+    </span>
+  </header>
+
+  <main>
+
+    <section class="welcome">
+      <p class="eyebrow">PERSONAL INTELLIGENCE SYSTEM</p>
+
+      <h1>
+        Your knowledge.<br>
+        <span>Your intelligence.</span>
+      </h1>
+
+      <p class="subtitle">
+        A private space to think, learn, research and build.
+      </p>
+    </section>
+
+    <section class="dashboard">
+
+      <div class="section-heading">YOUR WORKSPACE</div>
+
+      <button class="nav-card active" data-page="chat">
+        <span class="nav-icon">◉</span>
+        <span>
+          <strong>Chat</strong>
+          <small>Talk with your AI</small>
+        </span>
+        <span class="arrow">›</span>
+      </button>
+
+      <button class="nav-card" data-page="vault">
+        <span class="nav-icon">▣</span>
+        <span>
+          <strong>Knowledge Vault</strong>
+          <small>Files, notes and memories</small>
+        </span>
+        <span class="arrow">›</span>
+      </button>
+
+      <button class="nav-card" data-page="research">
+        <span class="nav-icon">⌕</span>
+        <span>
+          <strong>Research</strong>
+          <small>Investigations and discoveries</small>
+        </span>
+        <span class="arrow">›</span>
+      </button>
+
+      <button class="nav-card" data-page="projects">
+        <span class="nav-icon">◇</span>
+        <span>
+          <strong>Projects</strong>
+          <small>Ideas and active development</small>
+        </span>
+        <span class="arrow">›</span>
+      </button>
+
+      <button class="nav-card" data-page="settings">
+        <span class="nav-icon">⚙</span>
+        <span>
+          <strong>Settings</strong>
+          <small>System configuration</small>
+        </span>
+        <span class="arrow">›</span>
+      </button>
+
+    </section>
+
+    <section class="workspace" id="workspace">
+
+      <div class="section-heading">SYSTEM OVERVIEW</div>
+
+      <div class="overview-grid">
+
+        <div class="stat-card">
+          <span>MEMORY</span>
+          <strong id="memoryCount">0</strong>
+          <small>Saved entries</small>
+        </div>
+
+        <div class="stat-card">
+          <span>PROJECTS</span>
+          <strong id="projectCount">0</strong>
+          <small>Active projects</small>
+        </div>
+
+      </div>
+
+      <div class="activity">
+        <div class="section-heading">RECENT ACTIVITY</div>
+        <p id="activityMessage">
+          System initialized. Awaiting your first project.
+        </p>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer>
+    PERSONAL AI <span>•</span> VERSION 0.1
+  </footer>
+
+  <script src="script.js"></script>
+
+</body>
+</html>
