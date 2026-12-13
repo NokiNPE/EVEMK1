@@ -1,4 +1,3 @@
-
 // ============================================
 // PERSONAL AI — MEMORY CORE
 // VERSION 0.2
@@ -157,6 +156,65 @@ async function addMemory(title, content, category) {
 // ============================================
 // MEMORY SEARCH
 // ============================================
+
+
+// ============================================
+// UNIFIED KNOWLEDGE SEARCH
+// VERSION 0.3
+// ============================================
+
+async function searchKnowledge(query = "") {
+  const term = query.toLowerCase().trim();
+
+  const [memories, files] = await Promise.all([
+    getAllRecords("memories"),
+    getAllRecords("files")
+  ]);
+
+  if (!term) {
+    return {
+      memories,
+      files
+    };
+  }
+
+  function scoreText(text) {
+    const value = String(text || "").toLowerCase();
+
+    if (!value.includes(term)) return 0;
+    if (value === term) return 100;
+    if (value.startsWith(term)) return 75;
+
+    return 25;
+  }
+
+  const rankedMemories = memories
+    .map(memory => ({
+      ...memory,
+      searchScore:
+        scoreText(memory.title) * 3 +
+        scoreText(memory.category) * 2 +
+        scoreText(memory.content)
+    }))
+    .filter(memory => memory.searchScore > 0)
+    .sort((a, b) => b.searchScore - a.searchScore);
+
+  const rankedFiles = files
+    .map(file => ({
+      ...file,
+      searchScore:
+        scoreText(file.name) * 3 +
+        scoreText(file.content)
+    }))
+    .filter(file => file.searchScore > 0)
+    .sort((a, b) => b.searchScore - a.searchScore);
+
+  return {
+    memories: rankedMemories,
+    files: rankedFiles
+  };
+}
+
 
 // ============================================
 // MEMORY EDITING
