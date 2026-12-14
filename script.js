@@ -301,35 +301,9 @@ async function importDocument(file) {
 // VAULT INTERFACE
 // ============================================
 
+
 async function showVault(query = "") {
   currentSection = "vault";
-
-  const memories = await searchMemories(query);
-  const files = await getAllRecords("files");
-
-  const memoryHTML = memories.length
-    ? memories.map(memory => `
-      <article class="memory-card">
-        <div class="memory-meta">
-          ${escapeHTML(memory.category)}
-        </div>
-        <h3>${escapeHTML(memory.title)}</h3>
-        <p>${escapeHTML(memory.content)}</p>
-        <div class="memory-actions">
-          <button data-edit="${memory.id}">EDIT</button>
-          <button data-delete="${memory.id}">DELETE</button>
-        </div>
-      </article>
-    `).join("")
-    : `<p class="empty-state">No matching memories found.</p>`;
-
-  const fileHTML = files.map(file => `
-    <article class="memory-card">
-      <h3>${escapeHTML(file.name)}</h3>
-      <p>${(file.size / 1024).toFixed(1)} KB · Imported document</p>
-      <button data-file="${file.id}">VIEW DOCUMENT</button>
-    </article>
-  `).join("");
 
   workspace.innerHTML = `
     <div class="section-heading">KNOWLEDGE VAULT</div>
@@ -340,12 +314,12 @@ async function showVault(query = "") {
 
     <div class="vault-stats">
       <div class="stat-card">
-        <span>MEMORIES</span>
-        <strong>${memories.length}</strong>
+        <span>MATCHING MEMORIES</span>
+        <strong id="memoryCountVault">0</strong>
       </div>
       <div class="stat-card">
-        <span>DOCUMENTS</span>
-        <strong>${files.length}</strong>
+        <span>MATCHING DOCUMENTS</span>
+        <strong id="documentCountVault">0</strong>
       </div>
     </div>
 
@@ -353,7 +327,7 @@ async function showVault(query = "") {
       id="memorySearch"
       class="vault-input"
       type="search"
-      placeholder="Search your knowledge..."
+      placeholder="Search memories and documents..."
       value="${escapeHTML(query)}"
     >
 
@@ -387,21 +361,88 @@ async function showVault(query = "") {
     </div>
 
     <div class="section-heading vault-list-heading">
-      STORED MEMORIES
+      MATCHING MEMORIES
     </div>
-    <div id="memoryList">${memoryHTML}</div>
+    <div id="memoryList">
+      <p class="empty-state">Loading memories...</p>
+    </div>
 
     <div class="section-heading vault-list-heading">
-      IMPORTED DOCUMENTS
+      MATCHING DOCUMENTS
     </div>
     <div id="fileList">
-      ${fileHTML || '<p class="empty-state">No documents imported.</p>'}
+      <p class="empty-state">Loading documents...</p>
     </div>
 
     <button id="vaultHome" class="secondary-button">
       RETURN TO OVERVIEW
     </button>
   `;
+
+  // ==========================================
+  // UNIFIED SEARCH DISPLAY
+  // ==========================================
+
+  let searchRequest = 0;
+
+  async function renderResults(searchTerm) {
+    const requestId = ++searchRequest;
+
+    try {
+      const results = await searchKnowledge(searchTerm);
+
+      // Ignore older searches that finish late.
+      if (requestId !== searchRequest) return;
+
+      const memories = results.memories;
+      const files = results.files;
+
+      const memoryHTML = memories.length
+        ? memories.map(memory => `
+          <article class="memory-card">
+            <div class="memory-meta">
+              ${escapeHTML(memory.category)}
+            </div>
+            <h3>${escapeHTML(memory.title)}</h3>
+            <p>${escapeHTML(memory.content)}</p>
+            <div class="memory-actions">
+              <button data-edit="${memory.id}">EDIT</button>
+              <button data-delete="${memory.id}">DELETE</button>
+            </div>
+          </article>
+        `).join("")
+        : `<p class="empty-state">No matching memories found.</p>`;
+
+      const fileHTML = files.length
+        ? files.map(file => `
+          <article class="memory-card">
+            <h3>${escapeHTML(file.name)}</h3>
+            <p>${(file.size / 1024).toFixed(1)} KB · Imported document</p>
+            <button data-file="${file.id}">VIEW DOCUMENT</button>
+          </article>
+        `).join("")
+        : `<p class="empty-state">No matching documents found.</p>`;
+
+      document.getElementById("memoryCountVault").textContent =
+        memories.length;
+
+      document.getElementById("documentCountVault").textContent =
+        files.length;
+
+      document.getElementById("memoryList").innerHTML = memoryHTML;
+      document.getElementById("fileList").innerHTML = fileHTML;
+
+    } catch (error) {
+      console.error("Knowledge search failed:", error);
+      document.getElementById("memoryList").textContent =
+        "Search failed. Please try again.";
+      document.getElementById("fileList").textContent = "";
+    }
+  }
+
+  // ==========================================
+  // MEMORY CREATION
+  // ==========================================
 
   document.getElementById("saveMemory").onclick = async () => {
     await addMemory(
@@ -411,47 +452,80 @@ async function showVault(query = "") {
     );
   };
 
+  // ==========================================
+  // LIVE SEARCH
+  // ==========================================
+
   document.getElementById("memorySearch").oninput = event => {
-    showVault(event.target.value);
+    renderResults(event.target.value);
   };
 
-  document.getElementById("documentInput").onchange = async event => {
-    await importDocument(event.target.files[0]);
-  };
+  // ==========================================
+  // DOCUMENT IMPORT
+  // ==========================================
 
-  document.querySelectorAll("[data-edit]").forEach(button => {
-    button.onclick = () => editMemory(Number(button.dataset.edit));
-  });
-
-  document.querySelectorAll("[data-delete]").forEach(button => {
-    button.onclick = () => removeMemory(Number(button.dataset.delete));
-  });
-
-  document.querySelectorAll("[data-file]").forEach(button => {
-    button.onclick = async () => {
-      const docs = await getAllRecords("files");
-      const doc = docs.find(item =>
-        item.id === Number(button.dataset.file)
-      );
-
-      if (doc) {
-        const win = window.open("", "_blank");
-
-        if (win) {
-          const pre = win.document.createElement("pre");
-          pre.textContent = doc.content;
-          win.document.body.appendChild(pre);
-        } else {
-          alert("Allow pop-ups to view this document.");
-        }
-      }
+  document.getElementById("documentInput").onchange =
+    async event => {
+      await importDocument(event.target.files[0]);
     };
-  });
+
+  // ==========================================
+  // MEMORY EDITING AND DELETION
+  // ==========================================
+
+  document.getElementById("memoryList").onclick = event => {
+    const editButton = event.target.closest("[data-edit]");
+    const deleteButton = event.target.closest("[data-delete]");
+
+    if (editButton) {
+      editMemory(Number(editButton.dataset.edit));
+    }
+
+    if (deleteButton) {
+      removeMemory(Number(deleteButton.dataset.delete));
+    }
+  };
+
+  // ==========================================
+  // DOCUMENT VIEWING
+  // ==========================================
+
+  document.getElementById("fileList").onclick = async event => {
+    const button = event.target.closest("[data-file]");
+    if (!button) return;
+
+    const docs = await getAllRecords("files");
+
+    const doc = docs.find(item =>
+      item.id === Number(button.dataset.file)
+    );
+
+    if (!doc) return;
+
+    const win = window.open("", "_blank");
+
+    if (win) {
+      const pre = win.document.createElement("pre");
+      pre.textContent = doc.content;
+      win.document.body.appendChild(pre);
+    } else {
+      alert("Allow pop-ups to view this document.");
+    }
+  };
+
+  // ==========================================
+  // NAVIGATION
+  // ==========================================
 
   document.getElementById("vaultHome").onclick = showOverview;
 
   await updateDashboard();
+
+  // Initial search
+  await renderResults(query);
 }
+
+   
 
 // ============================================
 // OTHER WORKSPACE SECTIONS
